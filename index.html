@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>アプリ一覧 | NursePath+</title>
+<meta name="description" content="NursePath+が作ってきたアプリ・ツールと、もう一つの公式LINEアカウントをまとめたページです。">
+<meta property="og:title" content="アプリ一覧 | NursePath+">
+<meta property="og:description" content="NursePath+のアプリ・学習ツールまとめ">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GBCRRCG4PH"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GBCRRCG4PH');
+</script>
+
+<style>
+:root{
+  --bg: #F7F9F8;
+  --card: #FFFFFF;
+  --ink: #24302C;
+  --ink2: #5C6B65;
+  --ink3: #93A19B;
+  --primary: #2E7D6B;
+  --primary-ink: #1E5B4D;
+  --accent: #D9B970;
+  --border: #E4EAE6;
+  --shadow: 0 4px 20px rgba(36,48,44,.06);
+  --shadow2: 0 8px 28px rgba(36,48,44,.10);
+  --radius: 18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans JP','Hiragino Kaku Gothic ProN',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;-webkit-font-smoothing:antialiased;line-height:1.6}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+
+header.site{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-ink) 100%);color:#fff;padding:32px 0 26px}
+header.site .wrap{display:flex;flex-direction:column;gap:6px}
+header.site .eyebrow{font-size:.78rem;letter-spacing:.08em;opacity:.85}
+header.site h1{font-size:1.5rem;font-weight:900;letter-spacing:.01em}
+header.site p{font-size:.85rem;opacity:.92;margin-top:2px}
+
+main{padding:28px 0 60px}
+
+.category{margin-bottom:36px}
+.cat-banner{
+  position:relative;border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  aspect-ratio:16/9;display:flex;align-items:flex-end;padding:18px 22px;
+  background:linear-gradient(135deg,var(--primary) 0%,#3E9A82 100%);
+  color:#fff;margin-bottom:16px;
+}
+.cat-banner.tone-ai{background:linear-gradient(135deg,#6B6FD6 0%,#8B7FE0 100%)}
+.cat-banner.tone-tools{background:linear-gradient(135deg,var(--accent) 0%,#C79A3E 100%)}
+.cat-banner img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cat-banner .fade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.42) 0%,rgba(0,0,0,0) 60%)}
+.cat-banner .label{position:relative;z-index:1}
+.cat-banner .label .emoji{font-size:1.6rem;margin-bottom:4px}
+.cat-banner .label h2{font-size:1.15rem;font-weight:900}
+.cat-banner .label p{font-size:.78rem;opacity:.92;margin-top:2px}
+
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.app-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;
+  box-shadow:var(--shadow);transition:transform .12s, box-shadow .12s;display:flex;flex-direction:column;gap:6px;
+}
+.app-card:active{transform:scale(.98)}
+.app-card .name{font-weight:700;font-size:.98rem;color:var(--primary-ink)}
+.app-card .desc{font-size:.8rem;color:var(--ink2)}
+.app-card .go{font-size:.76rem;color:var(--primary);font-weight:700;margin-top:auto;padding-top:6px}
+
+.empty, .error{font-size:.85rem;color:var(--ink3);padding:20px 4px}
+.loading{display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:.85rem;padding:20px 4px}
+.spinner{width:18px;height:18px;border:2.5px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+footer{padding:24px 0 40px;text-align:center;font-size:.72rem;color:var(--ink3)}
+
+@media (max-width:480px){
+  header.site{padding:26px 0 20px}
+  header.site h1{font-size:1.25rem}
+  .app-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .app-card{padding:13px 14px}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <div class="eyebrow">NursePath+ サポートLINE</div>
+    <h1>アプリ一覧</h1>
+    <p>これまで作ってきたアプリ・学習ツールをまとめました。気になるものをタップしてください。</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="content" class="loading"><div class="spinner"></div>読み込み中...</div>
+</main>
+
+<footer>NursePath+</footer>
+
+<script>
+const CATEGORY_META = {
+  'パラセクト製アプリ': {emoji:'🅿️', tone:'', desc:'NursePath+が自社開発したアプリ群です', img:'images/category-parasect.png'},
+  'AIチャットボット案内': {emoji:'💬', tone:'tone-ai', desc:'もう一つの公式LINE。AIチャットボットが使えます', img:'images/category-ai.png'},
+  '勉強ツール集': {emoji:'📚', tone:'tone-tools', desc:'心電図・血液ガスなど、単体の学習補助ツールです', img:'images/category-tools.png'},
+};
+const CATEGORY_ORDER = ['パラセクト製アプリ', 'AIチャットボット案内', '勉強ツール集'];
+
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzMA34IRkv3821FYQGVFkhVHTWuYAgOUBwudUcsdH79SXPkxv3EpVS6P9OLZzaTf1qW3A/exec?action=data';
+
+async function load() {
+  const el = document.getElementById('content');
+  try {
+    const res = await fetch(GAS_URL);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    render(data.apps || []);
+  } catch (err) {
+    el.className = '';
+    el.innerHTML = '<div class="error">読み込みに失敗しました。時間をおいて再度お試しください。</div>';
+    console.error(err);
+  }
+}
+
+function render(apps) {
+  const el = document.getElementById('content');
+  el.className = '';
+  if (!apps.length) {
+    el.innerHTML = '<div class="empty">現在アプリがありません。</div>';
+    return;
+  }
+  const byCategory = {};
+  apps.forEach(a => {
+    (byCategory[a.category] = byCategory[a.category] || []).push(a);
+  });
+
+  const cats = CATEGORY_ORDER.filter(c => byCategory[c]).concat(
+    Object.keys(byCategory).filter(c => !CATEGORY_ORDER.includes(c))
+  );
+
+  el.innerHTML = cats.map(cat => {
+    const meta = CATEGORY_META[cat] || {emoji:'📦', tone:'', desc:'', img:''};
+    const items = byCategory[cat];
+    return `
+      <section class="category">
+        <div class="cat-banner ${meta.tone}">
+          ${meta.img ? `<img class="bg" src="${meta.img}" onerror="this.remove()" alt="">` : ''}
+          <div class="fade"></div>
+          <div class="label">
+            <div class="emoji">${meta.emoji}</div>
+            <h2>${escapeHtml(cat)}</h2>
+            <p>${escapeHtml(meta.desc)}</p>
+          </div>
+        </div>
+        <div class="app-grid">
+          ${items.map(a => `
+            <a class="app-card" href="${escapeAttr(a.url)}" target="_blank" rel="noopener">
+              <div class="name">${escapeHtml(a.name)}</div>
+              ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
+              <div class="go">開く →</div>
+            </a>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function escapeAttr(s) { return escapeHtml(s); }
+
+load();
+</script>
+</body>
+</html>
