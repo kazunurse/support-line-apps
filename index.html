@@ -64,6 +64,15 @@ main{padding:28px 0 60px}
 .cat-banner .label h2{font-size:1.15rem;font-weight:900}
 .cat-banner .label p{font-size:.78rem;opacity:.92;margin-top:2px}
 
+.search-wrap{position:relative;margin-bottom:22px}
+.search-wrap input{
+  width:100%;padding:12px 16px 12px 42px;border-radius:14px;border:1px solid var(--border);
+  background:var(--card);font-size:.9rem;color:var(--ink);box-shadow:var(--shadow);
+  font-family:inherit;outline:none;transition:box-shadow .12s;
+}
+.search-wrap input:focus{box-shadow:var(--shadow2)}
+.search-wrap .icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:.95rem;opacity:.6;pointer-events:none}
+
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .app-card{
   background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;
@@ -73,13 +82,21 @@ main{padding:28px 0 60px}
 .app-card .name{font-weight:700;font-size:.98rem;color:var(--primary-ink)}
 .app-card .desc{font-size:.8rem;color:var(--ink2)}
 .app-card .go{font-size:.76rem;color:var(--primary);font-weight:700;margin-top:auto;padding-top:6px}
+.app-card.locked{cursor:pointer}
+.app-card.locked .go{color:var(--ink3)}
 
 .empty, .error{font-size:.85rem;color:var(--ink3);padding:20px 4px}
 .loading{display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:.85rem;padding:20px 4px}
 .spinner{width:18px;height:18px;border:2.5px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
-footer{padding:24px 0 40px;text-align:center;font-size:.72rem;color:var(--ink3)}
+footer{padding:8px 0 40px;text-align:center}
+footer .feedback-link{
+  display:inline-block;margin-bottom:14px;padding:10px 20px;border-radius:999px;
+  background:var(--card);border:1px solid var(--border);box-shadow:var(--shadow);
+  font-size:.82rem;font-weight:700;color:var(--primary-ink);
+}
+footer .copyright{font-size:.72rem;color:var(--ink3)}
 
 @media (max-width:480px){
   header.site{padding:26px 0 20px}
@@ -100,20 +117,31 @@ footer{padding:24px 0 40px;text-align:center;font-size:.72rem;color:var(--ink3)}
 </header>
 
 <main class="wrap">
+  <div class="search-wrap">
+    <span class="icon">🔍</span>
+    <input id="search" type="text" placeholder="アプリ名で検索...">
+  </div>
   <div id="content" class="loading"><div class="spinner"></div>読み込み中...</div>
 </main>
 
-<footer>NursePath+</footer>
+<footer>
+  <a class="feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSd4stdIGIruYbslTtxcMNWgkfK_ZjJiInP-p-UI_6OZTXYkOA/viewform" target="_blank" rel="noopener">💬 ご意見・ご要望はこちら</a>
+  <div class="copyright">NursePath+</div>
+</footer>
 
 <script>
 const CATEGORY_META = {
   'かずオリジナル': {emoji:'🅿️', tone:'', desc:'NursePath+が自社開発したアプリ群です', img:'images/category-parasect.png'},
-  'AIチャットボット案内': {emoji:'💬', tone:'tone-ai', desc:'もう一つの公式LINE。AIチャットボットが使えます', img:'images/category-ai.png'},
+  'AIチャットボット案内': {emoji:'💬', tone:'tone-ai', desc:'もう一つの公式LINE。AIチャットボットが使えます', img:'images/category-ai.png', locked:true},
   '勉強ツール集': {emoji:'📚', tone:'tone-tools', desc:'心電図・血液ガスなど、単体の学習補助ツールです', img:'images/category-tools.png'},
 };
 const CATEGORY_ORDER = ['かずオリジナル', 'AIチャットボット案内', '勉強ツール集'];
+const DEFAULT_LOCKED_PASSWORD = '看護ロボ';
 
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbzMA34IRkv3821FYQGVFkhVHTWuYAgOUBwudUcsdH79SXPkxv3EpVS6P9OLZzaTf1qW3A/exec?action=data';
+
+let ALL_APPS = [];
+let LOCKED_PASSWORD = DEFAULT_LOCKED_PASSWORD;
 
 async function load() {
   const el = document.getElementById('content');
@@ -121,11 +149,29 @@ async function load() {
     const res = await fetch(GAS_URL);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
-    render(data.apps || []);
+    ALL_APPS = data.apps || [];
+    LOCKED_PASSWORD = data.password || DEFAULT_LOCKED_PASSWORD;
+    render(ALL_APPS);
   } catch (err) {
     el.className = '';
     el.innerHTML = '<div class="error">読み込みに失敗しました。時間をおいて再度お試しください。</div>';
     console.error(err);
+  }
+}
+
+document.getElementById('search').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { render(ALL_APPS); return; }
+  render(ALL_APPS.filter(a => (a.name + a.desc).toLowerCase().includes(q)));
+});
+
+function unlockCard(el) {
+  const pw = prompt('パスワードを入力してください');
+  if (pw === null) return;
+  if (pw.trim() === LOCKED_PASSWORD) {
+    window.open(el.dataset.url, '_blank', 'noopener');
+  } else {
+    alert('パスワードが違います');
   }
 }
 
@@ -160,7 +206,13 @@ function render(apps) {
           </div>
         </div>
         <div class="app-grid">
-          ${items.map(a => `
+          ${items.map(a => meta.locked ? `
+            <div class="app-card locked" data-url="${escapeAttr(a.url)}" onclick="unlockCard(this)">
+              <div class="name">🔒 ${escapeHtml(a.name)}</div>
+              ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
+              <div class="go">タップしてパスワード入力 →</div>
+            </div>
+          ` : `
             <a class="app-card" href="${escapeAttr(a.url)}" target="_blank" rel="noopener">
               <div class="name">${escapeHtml(a.name)}</div>
               ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
