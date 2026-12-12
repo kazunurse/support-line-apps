@@ -73,17 +73,39 @@ main{padding:28px 0 60px}
 .search-wrap input:focus{box-shadow:var(--shadow2)}
 .search-wrap .icon{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:.95rem;opacity:.6;pointer-events:none}
 
-.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));grid-auto-flow:row dense;gap:14px}
 .app-card{
-  background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px 18px;
-  box-shadow:var(--shadow);transition:transform .12s, box-shadow .12s;display:flex;flex-direction:column;gap:6px;
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;overflow:hidden;
 }
-.app-card:active{transform:scale(.98)}
-.app-card .name{font-weight:700;font-size:.98rem;color:var(--primary-ink)}
-.app-card .desc{font-size:.8rem;color:var(--ink2)}
+.app-card .card-main{
+  display:flex;flex-direction:column;gap:6px;flex:1;padding:16px 18px 12px;
+  background:none;border:0;font:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;
+  transition:transform .12s;-webkit-tap-highlight-color:transparent;
+}
+.app-card .card-main:active{transform:scale(.98)}
+.app-card .name{font-weight:700;font-size:.98rem;color:var(--primary-ink);overflow-wrap:anywhere}
+.app-card .desc{font-size:.8rem;color:var(--ink2);overflow-wrap:anywhere}
 .app-card .go{font-size:.76rem;color:var(--primary);font-weight:700;margin-top:auto;padding-top:6px}
-.app-card.locked{cursor:pointer}
 .app-card.locked .go{color:var(--ink3)}
+
+/* 使い方（開閉）：白と#f5f5f7・文字は黒とグレーだけ */
+.app-card .howto-btn{
+  display:flex;align-items:center;justify-content:space-between;width:100%;
+  padding:10px 18px 12px;border:0;border-top:1px solid #e8e8ed;background:#fff;
+  font:inherit;font-size:.76rem;font-weight:500;color:#6e6e73;cursor:pointer;text-align:left;
+  -webkit-tap-highlight-color:transparent;
+}
+.app-card .howto-btn .sign{font-size:.95rem;line-height:1;color:#86868b}
+.app-card.open{grid-column:1/-1}
+.app-card .howto{background:#f5f5f7;padding:14px 18px 16px;color:#1d1d1f;font-size:.84rem;line-height:1.7}
+.app-card .howto[hidden]{display:none}
+.howto ol{padding-left:1.4em;display:flex;flex-direction:column;gap:10px}
+.howto ol li{overflow-wrap:anywhere}
+.howto ol li::marker{color:#86868b;font-weight:500}
+.howto h4{font-size:.86rem;font-weight:700;color:#1d1d1f;margin:16px 0 6px}
+.howto h4:first-child{margin-top:0}
+.howto .note{font-size:.76rem;color:#6e6e73;margin-top:12px}
 
 .empty, .error{font-size:.85rem;color:var(--ink3);padding:20px 4px}
 .loading{display:flex;align-items:center;gap:10px;color:var(--ink3);font-size:.85rem;padding:20px 4px}
@@ -102,7 +124,9 @@ footer .copyright{font-size:.72rem;color:var(--ink3)}
   header.site{padding:26px 0 20px}
   header.site h1{font-size:1.25rem}
   .app-grid{grid-template-columns:1fr 1fr;gap:10px}
-  .app-card{padding:13px 14px}
+  .app-card .card-main{padding:13px 14px 10px}
+  .app-card .howto-btn{padding:9px 14px 11px}
+  .app-card .howto{padding:13px 14px 15px}
 }
 </style>
 </head>
@@ -206,23 +230,224 @@ function render(apps) {
           </div>
         </div>
         <div class="app-grid">
-          ${items.map(a => meta.locked ? `
-            <div class="app-card locked" data-url="${escapeAttr(a.url)}" onclick="unlockCard(this)">
-              <div class="name">🔒 ${escapeHtml(a.name)}</div>
-              ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
-              <div class="go">タップしてパスワード入力 →</div>
-            </div>
-          ` : `
-            <a class="app-card" href="${escapeAttr(a.url)}" target="_blank" rel="noopener">
-              <div class="name">${escapeHtml(a.name)}</div>
-              ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
-              <div class="go">開く →</div>
-            </a>
-          `).join('')}
+          ${items.map(a => cardHtml(a, !!meta.locked)).join('')}
         </div>
       </section>
     `;
   }).join('');
+}
+
+// ===== アプリごとの使い方（2026-12-12 追加）=====
+// キーはアプリのURL（シートでアプリ名が変わっても崩れないように）。末尾の / はあってもなくても同じ扱い。
+// 文はそれぞれのアプリを実際に開いて、画面のボタン名どおりに書いています。料金・パスワード・招待コードは書かない。
+const HOWTO = {
+  'https://iridescent-crumble-8f6b5f.netlify.app': { steps: [
+    '「全問チャレンジ」か、「カテゴリーを選択」から分野を選んで問題を解きます。',
+    'まだ解いていない問題だけなら「未回答のみ」。進み具合は自動で保存されます。',
+    'まちがえた問題は「復習」（赤いボタン）で解きなおせます。正解するとリストから消えます。',
+    'くわしい説明はアプリの上の「使い方」にもあります。',
+  ]},
+  'https://leafy-choux-8d9127.netlify.app': { steps: [
+    '「90%以上」〜「30%以上」から、正答率のレベルを選びます。',
+    '選んだレベルの「全問チャレンジ」か、「カテゴリーを選ぶ」から科目をしぼって解きます。',
+    '上の「学習ダッシュボード」で、正解率や要復習の数を確かめられます。',
+  ]},
+  'https://www.nurse-kazu.com/members': { steps: [
+    'お名前（下の名前をローマ字）とパスワードを入れて「入室する」を押します。',
+    '毎回同じお名前で入ると、視聴履歴やお気に入りが引き継がれます。',
+    '中から「オンライン図書館」「オンラインチューブ」「みんなの夢の壁」に進めます。',
+  ]},
+  'https://nursewellness.online/tennsyokuapp': { steps: [
+    '「希望勤務地」に県や市（例：滋賀県、大津市）を入れます。',
+    '「希望年収」と「重視したい条件」（福利厚生・休日・教育体制など）は、入れなくても大丈夫です。',
+    '「病院を検索する」を押して探します。',
+  ]},
+  'https://lin.ee/7gN6Sxj': { steps: [
+    'カードを押して、パスワードを入れます。',
+    '別の公式LINEの友だち追加画面が開くので、友だち追加します。',
+    '追加したあとは、そのLINEのトーク画面でAIチャットボットを使います。',
+  ]},
+  'https://claude.ai/public/artifacts/ba31b5de-87da-4a9c-9f96-d445ed478bc5': { steps: [
+    '最初に名前を入れて「始める」を押します（「スキップしてゲストとして利用する」でも使えます）。',
+    '「検査データフラッシュカード」：カードを押すと裏返って、基準値と臨床的意義が出ます。覚えたら「覚えた！」、「前へ」「次へ」で進みます。',
+    '「カテゴリ選択」で検査の種類をしぼれます。',
+    '「投薬計算練習ツール」：問題タイプを選び、答えを入れて「回答する」。',
+  ]},
+  'https://kazunurse.github.io/kkeennssaaa': { steps: [
+    '上の検索窓に検査名（例：WBC、ヘモグロビン）を入れるか、「CBC(血算)」「肝機能」などのボタンでしぼります。',
+    'それぞれの検査で、基準値と、すぐ報告が必要な値（緊急）が見られます。',
+  ]},
+  'https://kazunurse.github.io/sinndennzu': { steps: [
+    '上のボタンを「なぜ学ぶの？」「心臓の仕組み」「波形の意味」「用紙の見方」「心拍数計算」の順に読みます。',
+    '最後に「練習問題」で、マスの数から心拍数を計算し、「チェック」で答え合わせします。',
+  ]},
+  'https://htmlpreview.github.io/?https://raw.githubusercontent.com/kazunurse/customer-html-file/main/index.html': { steps: [
+    '上のボタンを「なぜ学ぶの？」「体のプール管理」「数値の見方」の順に読みます。',
+    '「分析シミュレータ」で数値を入れて「分析開始！」を押します。',
+    '「疾患パターン」と「練習問題」で、読み方を確かめます。',
+  ]},
+  'https://claude.ai/public/artifacts/dc745557-436a-4f2d-b7b7-8fb7e4f900cb': { steps: [
+    '「2人の社長」で、交感神経＝アクセル社長、副交感神経＝ブレーキ社長として覚えます。',
+    '「働きの比較」で体の部位ごとのちがい、「実生活シーン」で身近な場面を確かめます。',
+    '最後に「練習クイズ」で確かめます。',
+  ]},
+  'https://claude.ai/public/artifacts/00751190-bfa4-49f8-b681-3a3e4693ae15': { steps: [
+    '「基本知識」から順に、「コルチゾール」「水分調整」「ショック対応」「女性ホルモン」を読みます。',
+    '最後に「総合練習」で確かめます。',
+  ]},
+  'https://kazunurse.github.io/henderson-nursing-app': { steps: [
+    '1〜14のニードを押すと、アセスメントのポイントと患者さんへの質問例が開きます。',
+    '「学習モード」でSOAP例文と看護診断、「疾患別ガイド」で選んだ疾患に大事なニードが目立つようになります。',
+    '「全て展開」「全て閉じる」「リセット」で表示を切り替えます。',
+  ]},
+  'https://kazunurse.github.io/gordon-nursing-app': { steps: [
+    '1〜11のパターンを押すと、アセスメントのポイントと患者さんへの質問例が開きます。',
+    '「学習モード」でSOAP例文と看護診断への発展方法、「疾患別ガイド」で選んだ疾患に大事なパターンが目立つようになります。',
+    '「全て展開」「全て閉じる」「リセット」で表示を切り替えます。',
+  ]},
+  'https://kazunurse.github.io/roy-nursing-checklist': { steps: [
+    '1〜19の項目（4つの適応様式と刺激の評価）を押すと、アセスメントのポイントと患者さんへの質問例が開きます。',
+    '「学習モード」でSOAP例文と刺激評価の解説、「疾患別ガイド」で選んだ疾患に大事な適応様式が目立つようになります。',
+    '「全て展開」「全て閉じる」「リセット」で表示を切り替えます。',
+  ]},
+  'https://claude.ai/public/artifacts/67fc0c75-bb08-45a1-af03-f38ce7fadad8': { steps: [
+    '「薬剤図鑑」：系統（循環器系など）を選ぶと、薬効・副作用・観察ポイントが見られます。',
+    '「実習シナリオ」：患者さんの場面から薬を考えるクイズです。「次の問題」で進みます。',
+    '「暗記カード」：「カードをめくる」で答えを見て、「覚えた」「要復習」で分けます。「シャッフル」もできます。',
+  ]},
+  'https://kazunurse.github.io/sinneizi-': { steps: [
+    '上のボタン（バイタル・体重減少・黄疸・便・皮膚・大泉門・原始反射・臍帯・日齢別・異常サイン・記録例）で、見たいところへ飛べます。',
+    '実習中にスマホで、正常値や生理的体重減少の計算式をすぐ確かめられます。',
+  ]},
+  'https://kazunurse.github.io/syakai': { steps: [
+    '最初の「直前チェック！重要数字」で、大事な数字をまとめて確認します。',
+    '「☰」のメニューから、「キーワード暗記」や、1〜9の分野（社会保障・医療介護保険・法規など）に進みます。',
+  ]},
+  'https://kazunurse.github.io/-/hayaoshi': { sections: [
+    { h: 'ひとりで練習', steps: [
+      'トップの「ひとりで練習」を押します。',
+      'ニックネーム（本名は避ける）とアイコン、「分野」、「問題数」（5・10・20）を選んで「スタート」。',
+      '問題が出たら、正しいと思う番号をすぐ押します。速く正解するほど点が高く、連続正解で称号もねらえます。',
+    ]},
+    { h: 'みんなで対戦（部屋をつくる人＝司会）', steps: [
+      'トップの「対戦をはじめる」を押し、ニックネーム・アイコン・問題の数・分野・答える時間・対戦の形を選んで「部屋をつくる」。司会もそのまま参加者として答えます。スマホ1台でできます。',
+      '出てきたURLを「URLをコピー」か「LINEで送る」でみんなに送ります。同じ場所にいる人には「同じ場所にいる人はQRコードで」を開いて、QRコードを読んでもらいます。',
+      '参加者の名前がそろったら「スタート」。全員が答えると自動で次へ進みます。待たずに進めるときは「締め切る」。Zoomなら司会の画面を共有します。',
+    ]},
+    { h: 'みんなで対戦（参加する人）', steps: [
+      '送られてきたURLを開くか、QRコードを読みます（トップで部屋番号を入れて「参加」でも入れます）。',
+      'ニックネームとアイコンを選んで「参加する」。',
+      '問題が出たら番号をすぐ押します。まちがえると−20点。「なぜ×？」でその選択肢が違う理由を選べると+50点。',
+      'アイテム（50:50・ダブル・シールド）は、番号を押す前に使います。1回の対戦でそれぞれ1回だけです。',
+    ]},
+    { h: 'チーム戦・ボス戦', steps: [
+      '部屋をつくるときの「対戦の形」で「2チーム」か「3チーム」を選ぶとチーム戦です。参加した順にチームが分かれ、「チームをランダムに分け直す」で何度でも分け直せます。チームの点はメンバーの平均点です。',
+      '「協力ボス戦」を選ぶと、みんなで「国試の壁」と戦います。正解でもらった点がボスへのダメージ、お手つきするとボスが回復。HPを0にしたら勝ちです。',
+    ]},
+    { h: 'まちがえた問題の解きなおし', steps: [
+      '対戦や練習が終わったら、「まちがえた○問をひとりで解きなおす」で、その場で解きなおせます。',
+      'あとからでも、「ひとりで練習」の「分野」の一番上に「まちがえた問題（○問）」が出ます。正解するとリストから外れます。',
+    ]},
+  ], note: 'まちがえた問題は、使ったスマホに記録されます。同じスマホで開いてください。アプリの中の「使い方」にも説明があります。' },
+  'https://www.nurse-kazu.com/study-space': { sections: [
+    { h: '入り方', steps: [
+      '招待コードを入れて「入る」を押します。はじめての方は「はじめての方はこちら（無料でコードを発行）」から、お名前と区分を入れて「コードを発行する」。出てきたコードはスクショかメモで必ず控えてください。',
+      '利用ルールを読んで「上のルールに同意します」にチェックし、「同意して次へ」。',
+      'ニックネーム（12文字まで）とキャラを決めて「この見た目で入る」。中でほかの人に見えるのはニックネームだけです。',
+    ]},
+    { h: '部屋と歩き方', steps: [
+      '行きたい場所を押すと、キャラがそこまで歩きます（パソコンは矢印キーでも動けます）。',
+      '部屋は「広場」「自習室」「クイズ部屋」の3つ。画面の端の扉から行き来します。',
+      '看板や置物に近づくと、開くボタンが出ます。広場には「オンライン図書館」「オンラインチューブ」「国試おみくじ」（1日1回）、自習室には「集中時計」、クイズ部屋には「今日の1問」「早解きランキング」「早押し台」があります。',
+    ]},
+    { h: '今日の目標・ポモドーロ', steps: [
+      '「今日の目標」を押して目標を書くと、その日だけキャラの下に表示されます。終わったら「達成した！」。',
+      '「集中スタート」を押すと、25分集中→5分休憩をくり返します。休憩のときは「広場で休憩」「通話する」も選べます。',
+      '「演習タイマー」は、同じ部屋にいる全員に同じ残り時間が見えるタイマーです。',
+    ]},
+    { h: 'ナースコイン', steps: [
+      '自習5分で1コイン、クイズ正解で3コイン、21時の早押しに1回答えると2コインたまります。',
+      '「メニュー」の「ナースコイン」で、いまのコインを確かめられます。',
+      '「メニュー」の「キャラ・名前・飾りを変える」で、コインを飾りや相棒と交換できます（使うとコインは減ります）。',
+    ]},
+    { h: '21時の早押し', steps: [
+      '毎晩21:00〜22:00、3分ごとに全員へ同じ問題が出ます。始まる5分前にお知らせが出ます。',
+      '「メニュー」の「21時の早押しクイズ（毎晩21:00〜）」か、クイズ部屋の看板「21時の早押し」から参加します。',
+      '1問に答えられるのは1回だけ。早いほど有利で、一番に正解した人には⭐がつきます。',
+    ]},
+    { h: 'Zoom教室', steps: [
+      '画面の上の「通話」か、看板「Zoom教室」から、かず学長のZoom教室が新しいタブで開きます（受講生の方向け）。',
+      'Zoom教室が使われているときは、画面に「誰かがZoom教室を使っています」と出ます。',
+    ]},
+  ], note: '画面の上の「国試早押しバトル」から、早押しバトルにも参加できます。' },
+};
+const howtoKey = u => String(u || '').trim().replace(/\/+$/, '');
+const howtoOf = u => HOWTO[howtoKey(u)] || null;
+
+function howtoHtml(h) {
+  // 1文1行：「。」のあとで改行（最後の「。」のあとは改行しない）
+  const lines = t => escapeHtml(t).replace(/。(?=.)/g, '。<br>');
+  const ol = steps => `<ol>${steps.map(t => `<li>${lines(t)}</li>`).join('')}</ol>`;
+  const body = h.sections
+    ? h.sections.map(sec => `<h4>${escapeHtml(sec.h)}</h4>${ol(sec.steps)}`).join('')
+    : ol(h.steps);
+  return body + (h.note ? `<p class="note">${lines(h.note)}</p>` : '');
+}
+
+let howtoSeq = 0;
+function toggleHowto(btn) {
+  const card = btn.closest('.app-card');
+  const panel = document.getElementById(btn.getAttribute('aria-controls'));
+  const open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', String(open));
+  btn.querySelector('.sign').textContent = open ? '−' : '＋';
+  panel.hidden = !open;
+  card.classList.toggle('open', open);
+  if (open) fillGapBefore(card); else putBack(card);
+  if (open) {
+    try { gtag('event', 'howto_open', { app_name: card.dataset.name || '' }); } catch (e) {}
+    // 広がったカードが画面の下に隠れないように
+    const r = card.getBoundingClientRect();
+    if (r.top < 0 || r.top > window.innerHeight * 0.6) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+// 開いたカードは横いっぱいになる。後ろのカードで埋められない空き（列の最後のカードを開いたとき）が
+// すぐ前の行に残ったら、開いたカードをその行の先頭へ入れて空きをなくす。閉じたら元の場所に戻す。
+function fillGapBefore(card) {
+  const grid = card.parentElement;
+  const top = el => Math.round(el.getBoundingClientRect().top);
+  const prev = card.previousElementSibling;
+  if (!prev || top(prev) === top(card)) return;
+  const row = [...grid.children].filter(c => c !== card && top(c) === top(prev));
+  const right = Math.max(...row.map(c => c.getBoundingClientRect().right));
+  if (grid.getBoundingClientRect().right - right < 20) return; // 空きなし
+  card._home = card.nextElementSibling;
+  card._moved = true;
+  grid.insertBefore(card, row[0]);
+}
+function putBack(card) {
+  if (!card._moved) return;
+  const home = card._home;
+  card._moved = false; card._home = null;
+  if (home && home.parentElement === card.parentElement) card.parentElement.insertBefore(card, home);
+  else card.parentElement.appendChild(card);
+}
+
+function cardHtml(a, locked) {
+  const h = howtoOf(a.url);
+  const id = 'howto-' + (++howtoSeq);
+  const inner = `
+    <div class="name">${locked ? '🔒 ' : ''}${escapeHtml(a.name)}</div>
+    ${a.desc ? `<div class="desc">${escapeHtml(a.desc)}</div>` : ''}
+    <div class="go">${locked ? 'タップしてパスワード入力 →' : '開く →'}</div>`;
+  const main = locked
+    ? `<button type="button" class="card-main" data-url="${escapeAttr(a.url)}" onclick="unlockCard(this)">${inner}</button>`
+    : `<a class="card-main" href="${escapeAttr(a.url)}" target="_blank" rel="noopener">${inner}</a>`;
+  const how = h ? `
+    <button type="button" class="howto-btn" aria-expanded="false" aria-controls="${id}" onclick="toggleHowto(this)"><span>使い方</span><span class="sign" aria-hidden="true">＋</span></button>
+    <div class="howto" id="${id}" hidden>${howtoHtml(h)}</div>` : '';
+  return `<div class="app-card${locked ? ' locked' : ''}" data-name="${escapeAttr(a.name)}">${main}${how}</div>`;
 }
 
 function escapeHtml(s) {
